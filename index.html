@@ -1021,6 +1021,11 @@ svg.bureau-b .db-cushion{fill:#beb6d8;stroke:#7d719f;stroke-width:1.2}
 
 svg.bureau-b .db-object{filter:drop-shadow(1.8px 3.2px 2.1px #342c3445)}
 svg.bureau-b[data-desk-path="tiener"] .db-object{filter:drop-shadow(2px 3.5px 2.5px #000a) brightness(.78) saturate(.72)}
+
+/* uitbreiding startpagina: link terug naar de startpagina van een reeks */
+.spLink{margin:0}
+.spLink a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;background:var(--surface,transparent)}
+.spLink a:hover{border-color:var(--accent)}
 </style>
 
 <div class="wrap" id="app"></div>
@@ -1044,6 +1049,7 @@ const LAB = {
   kaartNaam: 'Studiebureau',
   kaartVoorwerpen: ['brein','agenda','kaartjes','lamp','schrift','koptelefoon','kompas','diploma'],
   paginas: {hoger: {bestand: 'hoger-onderwijs', titel: 'Hoger onderwijs'}},   /* jong en tiener houden 12-14 en 15-18 */
+  startpagina: {url: '../graduaatlab/', tekst: 'Alle graduaatlabs', paden: ['hoger']},   /* link naar de graduaatlabs, alleen in het pad hoger onderwijs (30 nov 2026) */
   lettertypes: 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@600;700;800&family=Space+Grotesk:wght@600;700&family=Literata:opsz,wght@7..72,600;7..72,700&family=JetBrains+Mono:wght@400;600&display=swap',
   slogan: 'Begin vandaag. Straks wordt toch niets.',
   intro: 'Een studiebureau met 8 haltes en korte lessen over leren leren: plannen, slim studeren, begrijpen, noteren, focus en jezelf bijsturen. Elke les duurt 5 tot 10 minuten en verbetert zichzelf. Kies je gids.',
@@ -3696,6 +3702,35 @@ function mapMarkup(sel){
  s+=`<g class="stopG${state==='locked'?' locked':''}${i===sel?' sel':''} db-stop db-stop-${state}" data-area="${i}" tabindex="0" role="button" aria-label="Halte ${i+1}: ${esc(a.naam)}, ${desc}" aria-pressed="${i===sel}"${state==='locked'?' aria-disabled="true"':''}${i===current?' aria-current="step"':''}><g transform="translate(${x} ${y})"><rect class="db-object-hit" x="${bounds.x-x-2}" y="${bounds.y-y-2}" width="${bounds.w+4}" height="${bounds.h+4}" rx="10"/><rect class="db-object-focus" x="${bounds.x-x-2}" y="${bounds.y-y-2}" width="${bounds.w+4}" height="${bounds.h+4}" rx="10"/><circle class="db-hit" r="${br+5}"/><line class="db-leader" x1="${ex/dist*br}" y1="${ey/dist*br}" x2="${ex}" y2="${ey}"/><rect class="db-chip" x="${cx}" y="${cy}" width="${c.w}" height="${c.h}" rx="5"/><g class="db-chip-num"><circle cx="${cx+17}" cy="${cy+c.h/2}" r="10"/><text x="${cx+17}" y="${cy+c.h/2+4.5}">${i+1}</text></g><text class="db-label" x="${cx+34}" y="${base}">${c.lines.map((l,j)=>`<tspan x="${cx+34}"${j?' dy="18"':''}>${esc(l)}</tspan>`).join('')}</text><g class="db-state">${state==='done'?seal:state==='locked'?lock:state==='current'?`<circle class="db-pulse" r="25"/><circle class="db-guide-outer" r="23"/><circle class="db-guide-inner" r="18.5"/>${guideMarkup(S.path,'happy',34,'x="-17" y="-17"')}`:'<g class="db-open"><circle r="12"/><circle class="db-open-inner" r="5"/></g>'}<circle class="db-selection" r="${i===current?28:18}"/></g></g></g>`;});
  return s+'</svg>';
 }
+/* ---------- Lab-fabriek: uitbreiding startpagina (SPQR-lab en de geschiedenisreeks, 29 nov 2026) ----------
+   Een lab met LAB.startpagina = {url, tekst} krijgt onderaan het welkomscherm en de kaart een link terug naar
+   een eigen startpagina, bv. {url: '../geschiedenislab/', tekst: 'Alle geschiedenislabs'}.
+   bouw.mjs zet dit bestand er alleen bij als LAB.startpagina bestaat: alle andere labs bouwen byte voor byte hetzelfde. */
+(() => {
+  const SP = LAB.startpagina;
+  if(!SP || !SP.url) return;
+  const oud = footer;
+  footer = function(...a){
+    const f = oud(...a);
+    f.prepend(h('p',{class:'spLink'}, h('a',{href: SP.url}, '← ', SP.tekst || 'Alle labs')));
+    return f;
+  };
+})();
+/* ---------- Lab-fabriek: uitbreiding startpagina per pad (graduaatlabs, 30 nov 2026) ----------
+   Met LAB.startpagina = {url, tekst, paden: ['hoger']} staat de link naar de startpagina alleen in de gekozen paden
+   (bv. alleen in het pad hoger onderwijs van Leerlab). Op het keuzescherm van een lab met meer paden staat ze niet.
+   bouw.mjs zet dit bestand er alleen bij als LAB.startpagina.paden bestaat, na startpagina.js:
+   alle andere labs, ook de geschiedenislabs, bouwen byte voor byte hetzelfde. */
+(() => {
+  const SP = LAB.startpagina;
+  if(!SP || !Array.isArray(SP.paden)) return;
+  const oud = footer;
+  footer = function(...a){
+    const f = oud(...a);
+    if(!(S.path && SP.paden.includes(S.path))){ const l = f.querySelector('.spLink'); if(l) l.remove(); }
+    return f;
+  };
+})();
 
 /* ---------- schermen ---------- */
 let selArea = 0;
